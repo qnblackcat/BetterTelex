@@ -4,7 +4,7 @@
 //   - internal: chuỗi phím đã bấm, vd "wwhat"
 //   - external: chữ hiển thị, = internalStringToExternal(internal) qua Unikey, vd "what"
 //
-// 1. Gõ lại vào từ đã chốt: iOS dựng lại internal từ chữ hiển thị bằng decomposeTelex:, vốn không phải hàm
+// 1. Gõ lại vào từ đã chốt: iOS dựng lại internal từ chữ hiển thị bằng decomposeTelex: (iOS 27: decomposeString:), vốn không phải hàm
 //    ngược của Unikey ("what" -> "what" -> Unikey ra "ưhat"). Hook decomposeTelex: dựng lại từng ký tự,
 //    dùng phím thoát của Telex (gõ đúp, vd "ww" -> "w") cho ký tự bị Unikey biến đổi ngoài ý muốn.
 // 2. Khôi phục từ không phải tiếng Việt (iOS 15+): Unikey của iOS đã tự bỏ qua từ sai luật ghép vần ("inters"),
@@ -27,7 +27,8 @@
 #include "BTPrefs.h"
 
 @interface TIKeyboardInputManager_vi : NSObject
-- (NSString *)decomposeTelex:(NSString *)external;
+- (NSString *)decomposeTelex:(NSString *)external; // đến iOS 26
+- (NSString *)decomposeString:(NSString *)external; // iOS 27, thay decomposeTelex:, dùng chung cho cả VNI
 - (NSString *)internalStringToExternal:(NSString *)internal;
 - (NSString *)internalStringToExternal:(NSString *)internal ignoreCompositionDisabled:(BOOL)ignore;
 // Kế thừa từ TIKeyboardInputManager. inputString là chữ hiển thị của từ đang gõ, vd "doé".
@@ -80,14 +81,40 @@ static BOOL gBTCanRestore;
 // Chế độ ivar: đặt gBTRestoring trong addInput:, các hàm chuyển đổi chuỗi phím <-> chữ tự ép ivar bật rồi gọi %orig.
 static BOOL gBTRestoreViaIvar;
 static BOOL gBTRestoring;
+// inputString có thể gồm cả các từ trước ("ư doé", thấy trên iOS 27). compositionDisabled trả cả cụm về phím gốc
+// ("uw does"), nên trong lúc khôi phục hook internalStringToExternal: chỉ để nguyên phím phần sau khoảng trắng thứ
+// gBTKeepSpaces. 0 = chỉ có một từ. Cần nhóm BTConvert (gBTCanKeepWords); không có thì cụm nhiều từ không khôi phục.
+static NSUInteger gBTKeepSpaces;
+static BOOL gBTCanKeepWords;
+
+// Vị trí ngay sau khoảng trắng thứ count, NSNotFound nếu không đủ.
+static NSUInteger BTIndexAfterSpaces(NSString *text, NSUInteger count) {
+	NSCharacterSet *spaces = NSCharacterSet.whitespaceAndNewlineCharacterSet;
+	NSUInteger i = 0;
+	for (; i < text.length && count; i++) {
+		if ([spaces characterIsMember:[text characterAtIndex:i]])
+			count--;
+	}
+	return count ? NSNotFound : i;
+}
+
+static NSUInteger BTCountSpaces(NSString *text) {
+	NSCharacterSet *spaces = NSCharacterSet.whitespaceAndNewlineCharacterSet;
+	NSUInteger count = 0;
+	for (NSUInteger i = 0; i < text.length; i++) {
+		if ([spaces characterIsMember:[text characterAtIndex:i]])
+			count++;
+	}
+	return count;
+}
+
 static BOOL BTIsCompositionDisabled(TIKeyboardInputManager_vi *im);
 static void BTSetIvarDisabled(TIKeyboardInputManager_vi *im, BOOL disabled);
 
-%hook TIKeyboardInputManager_vi
-
-- (NSString *)decomposeTelex:(NSString *)external {
-	NSString *internal = %orig;
-	BTLogf(@"decomposeTelex: %@ -> %@", external, internal);
+// Thân chung của hook decomposeTelex: và decomposeString:. decompose là hàm gốc của iOS.
+static NSString *BTRebuildKeys(TIKeyboardInputManager_vi *self, NSString *external, NSString *(^decompose)(NSString *)) {
+	NSString *internal = decompose(external);
+	BTLogf(@"decompose: %@ -> %@", external, internal);
 	if (!internal || external.length == 0 || external.length > kBTMaxWordLength || !gBTEnabled)
 		return internal;
 
@@ -125,7 +152,7 @@ static void BTSetIvarDisabled(TIKeyboardInputManager_vi *im, BOOL disabled);
 		NSRange r = [external rangeOfComposedCharacterSequenceAtIndex:i];
 		NSString *ch = [external substringWithRange:r];
 		NSString *target = [external substringToIndex:NSMaxRange(r)];
-		NSString *decomposed = %orig(ch) ?: ch;
+		NSString *decomposed = decompose(ch) ?: ch;
 
 		// Ứng viên theo thứ tự: phím Telex của ký tự -> chính ký tự đó (bỏ qua nếu trùng) -> gõ đúp để thoát ("w" -> "ww").
 		NSString *picked = nil;
@@ -149,20 +176,27 @@ static void BTSetIvarDisabled(TIKeyboardInputManager_vi *im, BOOL disabled);
 	return built;
 }
 
+%hook TIKeyboardInputManager_vi
+
 - (NSString *)addInput:(NSString *)input flags:(unsigned int)flags point:(CGPoint)point firstDelete:(unsigned long long *)firstDelete {
 	NSString *previousKey = gBTTypingKey;
 	gBTTypingKey = input;
 
 	// compositionDisabled đã bật nghĩa là đang sửa giữa từ: iOS đã giữ nguyên phím gốc, không đụng vào.
 	BOOL separator = gBTCanRestore && BTIsWordSeparator(input);
-	BOOL restore = separator && !BTIsCompositionDisabled(self) && BTShouldRestore([self inputString]);
+	NSString *word = separator ? [self inputString] : nil;
+	NSUInteger spaces = BTCountSpaces(word);
+	BOOL restore = separator && !BTIsCompositionDisabled(self) && (spaces == 0 || gBTCanKeepWords)
+		&& BTShouldRestore([word substringFromIndex:BTIndexAfterSpaces(word, spaces)]);
 	if (separator && gBTDebugLog) {
 		NSUInteger dictCount = BTSyllableCount();
 		BTLogf(@"chốt từ bằng '%@': word=%@ disabled=%d dict=%lu -> restore=%d",
-			input, [self inputString], BTIsCompositionDisabled(self), (unsigned long)dictCount, restore);
+			input, word, BTIsCompositionDisabled(self), (unsigned long)dictCount, restore);
 	}
 	BOOL previousRestoring = gBTRestoring;
+	NSUInteger previousSpaces = gBTKeepSpaces;
 	if (restore) {
+		gBTKeepSpaces = spaces;
 		if (gBTRestoreViaIvar)
 			gBTRestoring = YES;
 		else
@@ -172,6 +206,7 @@ static void BTSetIvarDisabled(TIKeyboardInputManager_vi *im, BOOL disabled);
 	NSString *result = %orig;
 
 	if (restore) {
+		gBTKeepSpaces = previousSpaces;
 		if (gBTRestoreViaIvar) {
 			gBTRestoring = previousRestoring;
 			BTSetIvarDisabled(self, NO);
@@ -213,6 +248,34 @@ static BOOL BTCanCompose(TIKeyboardInputManager_vi *im) {
 	return !MSHookIvar<BOOL>(im, "m_compositionDisabled");
 }
 
+// Chỉ khởi tạo một trong hai nhóm, tuỳ máy có method nào.
+%group BTDecomposeTelex
+%hook TIKeyboardInputManager_vi
+
+- (NSString *)decomposeTelex:(NSString *)external {
+	return BTRebuildKeys(self, external, ^NSString *(NSString *text) {
+		return %orig(text);
+	});
+}
+
+%end
+%end
+
+%group BTDecomposeString
+%hook TIKeyboardInputManager_vi
+
+- (NSString *)decomposeString:(NSString *)external {
+	// VNI cũng đi qua đây, chỉ sửa Telex.
+	if ([self vietnameseType] != 0)
+		return %orig;
+	return BTRebuildKeys(self, external, ^NSString *(NSString *text) {
+		return %orig(text);
+	});
+}
+
+%end
+%end
+
 // Chế độ ivar (iOS 15.0): trong lúc gBTRestoring, ép ivar bật trước khi iOS chuyển đổi để trả nguyên chuỗi phím.
 %group BTIvarRestore
 %hook TIKeyboardInputManager_vi
@@ -242,11 +305,20 @@ static BOOL BTCanCompose(TIKeyboardInputManager_vi *im) {
 
 // Hook biến thể ignoreCompositionDisabled: nên chỉ khởi tạo khi method này có (iOS 16+); iOS 14/15.0 không có Telex đơn giản.
 // Biến thể không có ignore trên iOS 15+ cũng gọi qua đây. Khi compositionDisabled đang bật (iOS cần chuỗi phím gốc,
-// vd lúc khôi phục) thì không được sửa.
-%group BTSimpleTelex
+// vd lúc khôi phục) thì không được sửa. Cũng ở đây: giữ các từ trước khi khôi phục từ cuối (xem gBTKeepSpaces).
+%group BTConvert
 %hook TIKeyboardInputManager_vi
 
 - (NSString *)internalStringToExternal:(NSString *)internal ignoreCompositionDisabled:(BOOL)ignore {
+	if (gBTKeepSpaces && !ignore && internal.length) {
+		NSUInteger start = BTIndexAfterSpaces(internal, gBTKeepSpaces);
+		if (start == NSNotFound)
+			start = internal.length;
+		NSString *keep = [internal substringToIndex:start];
+		if (gBTSimpleTelex && [self vietnameseType] == 0)
+			keep = BTSimpleTelexKeys(keep);
+		return [%orig(keep, YES) stringByAppendingString:[internal substringFromIndex:start]];
+	}
 	if (internal.length && gBTEnabled && gBTSimpleTelex && [self vietnameseType] == 0
 		&& (ignore || ![self compositionDisabled]))
 		return %orig(BTSimpleTelexKeys(internal), ignore);
@@ -265,12 +337,15 @@ static BOOL BTCanCompose(TIKeyboardInputManager_vi *im) {
 	// Bundle tiếng Việt bình thường chỉ được nạp khi người dùng chuyển sang bàn phím tiếng Việt.
 	// Nạp sẵn để hook ngay; Unikey chỉ khởi tạo khi input manager thật sự được tạo nên gần như không tốn gì.
 	dlopen("/System/Library/TextInput/TextInput_vi.bundle/TextInput_vi", RTLD_NOW);
-	// Cần cả hai method (có từ iOS 14 đến ít nhất 18): thiếu addInput: thì không phân biệt được phím vừa bấm,
+	// Cần addInput: và một hàm dựng lại chuỗi phím (decomposeTelex: đến iOS 26, decomposeString: từ iOS 27): thiếu addInput: thì không phân biệt được phím vừa bấm,
 	// sửa decomposeTelex: một mình sẽ gây lỗi "w" -> "ww". Thiếu thì bỏ qua, giữ nguyên bàn phím gốc.
 	Class cls = objc_getClass("TIKeyboardInputManager_vi");
-	if (!cls || !class_getInstanceMethod(cls, @selector(decomposeTelex:))
+	BOOL hasDecomposeTelex = class_getInstanceMethod(cls, @selector(decomposeTelex:)) != NULL;
+	BOOL hasDecomposeString = class_getInstanceMethod(cls, @selector(decomposeString:))
+		&& class_getInstanceMethod(cls, @selector(vietnameseType));
+	if (!cls || (!hasDecomposeTelex && !hasDecomposeString)
 		|| !class_getInstanceMethod(cls, @selector(addInput:flags:point:firstDelete:))) {
-		BTLogf(@"không tìm thấy TIKeyboardInputManager_vi, decomposeTelex: hoặc addInput:…, chưa hook (dlerror: %s)", dlerror());
+		BTLogf(@"không tìm thấy TIKeyboardInputManager_vi, decomposeTelex:/decomposeString: hoặc addInput:…, chưa hook (dlerror: %s)", dlerror());
 		return;
 	}
 
@@ -302,10 +377,17 @@ static BOOL BTCanCompose(TIKeyboardInputManager_vi *im) {
 		});
 
 	%init;
-	if (canSimpleTelex)
-		%init(BTSimpleTelex);
+	if (hasDecomposeTelex)
+		%init(BTDecomposeTelex);
+	else
+		%init(BTDecomposeString);
+	if (canSimpleTelex) {
+		gBTCanKeepWords = YES;
+		%init(BTConvert);
+	}
 	if (gBTCanRestore && gBTRestoreViaIvar)
 		%init(BTIvarRestore);
 
-	BTLogf(@"hooks installed (canRestore=%d, restoreViaIvar=%d, canSimpleTelex=%d)", gBTCanRestore, gBTRestoreViaIvar, canSimpleTelex);
+	BTLogf(@"hooks installed (decompose=%@, canRestore=%d, restoreViaIvar=%d, canSimpleTelex=%d)",
+		hasDecomposeTelex ? @"decomposeTelex:" : @"decomposeString:", gBTCanRestore, gBTRestoreViaIvar, canSimpleTelex);
 }
