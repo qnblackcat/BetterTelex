@@ -29,7 +29,7 @@
 
 + (void)replaceAll:(NSDictionary *)prefs {
 	NSMutableDictionary *clean = [NSMutableDictionary dictionary];
-	for (NSString *key in @[BT_KEY_ENABLED, BT_KEY_RESTORE_ENABLED, BT_KEY_SIMPLE_TELEX]) {
+	for (NSString *key in @[BT_KEY_ENABLED, BT_KEY_RESTORE_ENABLED, BT_KEY_SIMPLE_TELEX, BT_KEY_DELETE_ESCAPED]) {
 		if ([prefs[key] isKindOfClass:NSNumber.class])
 			clean[key] = prefs[key];
 	}

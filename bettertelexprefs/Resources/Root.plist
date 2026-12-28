@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>✏️ Gõ thử</string>
 			<key>footerText</key>
-			<string>Chạm vào ô trên để mở bàn phím và gõ thử ngay các tuỳ chỉnh bên dưới.</string>
+			<string>Chạm vào ô trên để mở bàn phím và gõ thử ngay các tuỳ chỉnh bên dưới</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -26,7 +26,7 @@
 			<key>label</key>
 			<string>⚙️ Chung</string>
 			<key>footerText</key>
-			<string>Tất cả các tuỳ chỉnh đều có hiệu lực ngay, không cần respring.</string>
+			<string>Tất cả các tuỳ chỉnh đều có hiệu lực ngay, không cần respring</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -46,8 +46,10 @@
 			<key>label</key>
 			<string>🔁 Khôi phục từ Tiếng Anh</string>
 			<key>footerText</key>
-			<string>Khi ấn dấu cách, dấu "." hoặc ",", từ không phải tiếng Việt sẽ được khôi phục về đúng các phím đã gõ.
-Ví dụ: "doé" =&gt; "does"; "ắnẻ" =&gt; "answer".</string>
+			<string>Khi ấn dấu cách, dấu "." hoặc ",", từ không phải tiếng Việt sẽ được khôi phục về đúng các phím đã gõ
+Ví dụ: "doé" =&gt; "does"; "ắnẻ" =&gt; "answer"
+
+Các từ trong Từ điển cá nhân sẽ không bao giờ bị khôi phục</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -63,14 +65,6 @@ Ví dụ: "doé" =&gt; "does"; "ắnẻ" =&gt; "answer".</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>📖 Từ điển cá nhân</string>
-			<key>footerText</key>
-			<string>Các từ trong đây sẽ không bao giờ bị khôi phục bởi "Khôi phục từ Tiếng Anh".</string>
-		</dict>
-		<dict>
-			<key>cell</key>
 			<string>PSLinkCell</string>
 			<key>detail</key>
 			<string>BTUserWordsController</string>
@@ -81,9 +75,12 @@ Ví dụ: "doé" =&gt; "does"; "ắnẻ" =&gt; "answer".</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>⌨️ Telex đơn giản</string>
+			<string>⚡️ Nâng cao</string>
 			<key>footerText</key>
-			<string>Gõ "w" 1 lần sẽ ra "w" ngay lập tức, thay vì "ư".</string>
+			<string>Telex đơn giản: gõ "w" 1 lần sẽ ra "w" ngay lập tức, thay vì "ư"
+
+Xoá không đổi dấu: xoá 1 lần là mất hẳn 1 chữ, các chữ còn lại giữ nguyên
+Ví dụ: "does" xoá 1 lần thành "doe" thay vì "doé"; gõ "ww" ra "w", xoá 1 lần là hết thay vì thành "ư"</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -99,35 +96,24 @@ Ví dụ: "doé" =&gt; "does"; "ắnẻ" =&gt; "answer".</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSGroupCell</string>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.qn.bettertelex</string>
+			<key>key</key>
+			<string>DeleteEscaped</string>
 			<key>label</key>
-			<string>💾 Sao lưu</string>
-			<key>footerText</key>
-			<string>Xuất lưu toàn bộ cài đặt, cả từ điển cá nhân, ra một file để sao lưu hoặc chuyển sang máy khác. Nhập thay toàn bộ cài đặt hiện tại bằng một file đã xuất.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Xuất cài đặt</string>
-			<key>action</key>
-			<string>exportSettingsTapped:</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Nhập cài đặt</string>
-			<key>action</key>
-			<string>importSettingsTapped:</string>
+			<string>Xoá không đổi dấu</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>🐞 Debug</string>
+			<string>🛠️ Troubleshooting</string>
 			<key>footerText</key>
-			<string>Ghi lại hoạt động của BetterTelex (nạp cài đặt, từ đang gõ, quyết định khôi phục), dùng khi báo lỗi. Bật Debug, gõ lại trường hợp bị lỗi, rồi bấm "Sao chép log" để dán vào báo lỗi. File log tối đa khoảng 2MB, phần cũ tự bị xoá dần. Log có chứa chữ bạn gõ, nên tắt và xoá khi không cần.</string>
+			<string>Bật Debug log, gõ lại trường hợp bị lỗi, rồi bấm "Chia sẻ log" để gửi báo lỗi
+Log sẽ tự bị xoá khi tắt Debug</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -138,24 +124,38 @@ Ví dụ: "doé" =&gt; "does"; "ắnẻ" =&gt; "answer".</string>
 			<string>com.qn.bettertelex</string>
 			<key>key</key>
 			<string>DebugLog</string>
+			<key>id</key>
+			<string>debug</string>
 			<key>label</key>
-			<string>Bật debug</string>
+			<string>Debug log</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSButtonCell</string>
+			<key>id</key>
+			<string>shareLog</string>
 			<key>label</key>
-			<string>Sao chép log</string>
+			<string>Chia sẻ log</string>
 			<key>action</key>
-			<string>copyDebugLog</string>
+			<string>shareDebugLog</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSButtonCell</string>
+			<key>id</key>
+			<string>clearLog</string>
 			<key>label</key>
 			<string>Xoá log</string>
 			<key>action</key>
 			<string>clearDebugLog</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Nhập / Xuất cài đặt</string>
+			<key>action</key>
+			<string>importExportTapped:</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -164,8 +164,8 @@ Ví dụ: "doé" =&gt; "does"; "ắnẻ" =&gt; "answer".</string>
 			<string>🧩 Tweak khác</string>
 			<key>footerText</key>
 			<string>PerAppKeyboard: chọn bàn phím mặc định cho từng app.
-Ví dụ: mở Zalo là bàn phím Tiếng Việt, mở Safari là Tiếng Anh.
-Dùng cùng BetterTelex để gõ tiếng Việt thoải mái hơn.</string>
+Ví dụ: mở Zalo là bàn phím Tiếng Việt, mở Safari là Tiếng Anh
+Dùng cùng BetterTelex để gõ tiếng Việt thoải mái hơn</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -183,8 +183,8 @@ Dùng cùng BetterTelex để gõ tiếng Việt thoải mái hơn.</string>
 			<key>label</key>
 			<string>ℹ️ About</string>
 			<key>footerText</key>
-			<string>XKey: tham khảo cơ chế khôi phục từ tiếng Anh khi gõ Telex.
-Từ điển âm tiết tiếng Việt hunspell-vi (danh sách gốc của Hồ Ngọc Đức), giấy phép GNU GPLv2.
+			<string>XKey: tham khảo cơ chế khôi phục từ tiếng Anh khi gõ Telex
+Từ điển âm tiết tiếng Việt hunspell-vi (danh sách gốc của Hồ Ngọc Đức), giấy phép GNU GPLv2
 © 2026 Qn (Đạt Nguyễn)</string>
 		</dict>
 		<dict>

@@ -7,6 +7,7 @@
 BOOL gBTEnabled = YES;
 BOOL gBTRestoreEnabled = YES;
 BOOL gBTSimpleTelex;
+BOOL gBTDeleteEscaped;
 
 // Khoá chỉ giữ cho NSSet được thay trên hàng đợi nền.
 static os_unfair_lock gBTLock = OS_UNFAIR_LOCK_INIT;
@@ -20,10 +21,15 @@ static BOOL BTBool(NSDictionary *prefs, NSString *key, BOOL fallback) {
 void BTLoadPrefs(void) {
 	NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:jbroot(BT_PREFS_PATH)];
 	// Đặt trước dòng log bên dưới để lần bật công tắc cũng được ghi lại. Thiếu file/khoá thì tắt.
+	BOOL wasLogging = gBTDebugLog;
 	gBTDebugLog = BTBool(prefs, BT_KEY_DEBUG_LOG, NO);
+	// Tắt debug (kể cả do nhập cài đặt) thì xoá log. Settings cũng xoá, nhưng kbd có thể ghi thêm một dòng trước khi nạp lại.
+	if (wasLogging && !gBTDebugLog)
+		BTLogClear();
 	gBTEnabled = BTBool(prefs, BT_KEY_ENABLED, YES);
 	gBTRestoreEnabled = BTBool(prefs, BT_KEY_RESTORE_ENABLED, YES);
 	gBTSimpleTelex = BTBool(prefs, BT_KEY_SIMPLE_TELEX, NO);
+	gBTDeleteEscaped = BTBool(prefs, BT_KEY_DELETE_ESCAPED, NO);
 
 	NSMutableSet<NSString *> *userWords = [NSMutableSet set];
 	id stored = prefs[BT_KEY_USER_WORDS];
@@ -38,8 +44,8 @@ void BTLoadPrefs(void) {
 	gBTUserWords = words;
 	os_unfair_lock_unlock(&gBTLock);
 
-	BTLogf(@"nạp cài đặt: enabled=%d restoreEnabled=%d simpleTelex=%d, %lu từ cá nhân",
-		gBTEnabled, gBTRestoreEnabled, gBTSimpleTelex, (unsigned long)words.count);
+	BTLogf(@"nạp cài đặt: enabled=%d restoreEnabled=%d simpleTelex=%d deleteEscaped=%d, %lu từ cá nhân",
+		gBTEnabled, gBTRestoreEnabled, gBTSimpleTelex, gBTDeleteEscaped, (unsigned long)words.count);
 }
 
 void BTPrefsChanged(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef userInfo) {

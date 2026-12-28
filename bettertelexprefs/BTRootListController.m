@@ -6,15 +6,44 @@
 #include <roothide.h>
 #include <sys/utsname.h>
 
-// Chỉ chép phần log mới nhất vào clipboard.
-#define BT_LOG_COPY_MAX_BYTES (200 * 1024)
+@implementation BTRootListController {
+	NSArray<PSSpecifier *> *_logRows;
+}
 
-@implementation BTRootListController
+// Các nút log, chỉ hiện khi bật Debug log.
+static NSArray<NSString *> *BTLogRowIDs(void) {
+	return @[@"shareLog", @"clearLog"];
+}
+
+static void BTRemoveLogFiles(void) {
+	NSFileManager *fm = NSFileManager.defaultManager;
+	[fm removeItemAtPath:jbroot(BT_LOG_PATH) error:NULL];
+	[fm removeItemAtPath:jbroot(BT_LOG_OLD_PATH) error:NULL];
+}
 
 - (NSArray *)specifiers {
-	if (!_specifiers)
-		_specifiers = [self loadSpecifiersFromPlistName:@"Root" target:self];
+	if (!_specifiers) {
+		NSMutableArray *specifiers = [[self loadSpecifiersFromPlistName:@"Root" target:self] mutableCopy];
+		// Giữ riêng để chèn lại dưới công tắc Debug log.
+		NSMutableArray *logRows = [NSMutableArray array];
+		for (PSSpecifier *specifier in specifiers) {
+			if ([BTLogRowIDs() containsObject:specifier.identifier])
+				[logRows addObject:specifier];
+		}
+		_logRows = logRows;
+		if (![[BTPrefsStore load][BT_KEY_DEBUG_LOG] boolValue])
+			[specifiers removeObjectsInArray:logRows];
+		_specifiers = specifiers;
+	}
 	return _specifiers;
+}
+
+- (void)setLogRowsShown:(BOOL)shown {
+	BOOL listed = [self specifierForID:BTLogRowIDs().firstObject] != nil;
+	if (shown && !listed)
+		[self insertContiguousSpecifiers:_logRows afterSpecifierID:@"debug" animated:YES];
+	else if (!shown && listed)
+		[self removeContiguousSpecifiers:_logRows animated:YES];
 }
 
 static BOOL BTIsOurs(PSSpecifier *specifier) {
@@ -33,7 +62,14 @@ static BOOL BTIsOurs(PSSpecifier *specifier) {
 		[super setPreferenceValue:value specifier:specifier];
 		return;
 	}
-	[BTPrefsStore setObject:value forKey:specifier.properties[@"key"]];
+	NSString *key = specifier.properties[@"key"];
+	[BTPrefsStore setObject:value forKey:key];
+	if ([key isEqualToString:BT_KEY_DEBUG_LOG]) {
+		[self setLogRowsShown:[value boolValue]];
+		// Nút Xoá log ẩn theo nên xoá luôn.
+		if (![value boolValue])
+			BTRemoveLogFiles();
+	}
 }
 
 - (NSString *)tweakVersion:(PSSpecifier *)specifier {
@@ -54,30 +90,26 @@ static BOOL BTIsOurs(PSSpecifier *specifier) {
 - (void)openHunspell:(PSSpecifier *)specifier { [self openURLString:@"https://github.com/1ec5/hunspell-vi"]; }
 - (void)openTwitter:(PSSpecifier *)specifier { [self openURLString:@"https://x.com/t70438299"]; }
 
-// Gộp .old (nếu có) với file hiện tại, lấy phần cuối.
-- (void)copyDebugLog {
-	NSMutableData *data = [NSMutableData data];
+// Gộp .old (nếu có) với file hiện tại, thêm dòng đầu ghi phiên bản, iOS và đời máy.
+- (void)shareDebugLog {
+	NSMutableData *log = [NSMutableData data];
 	for (NSString *path in @[jbroot(BT_LOG_OLD_PATH), jbroot(BT_LOG_PATH)]) {
 		NSData *part = [NSData dataWithContentsOfFile:path];
 		if (part)
-			[data appendData:part];
+			[log appendData:part];
 	}
-	if (data.length == 0) {
-		[self showAlertWithTitle:@"Log trống" message:@"Bật \"Bật debug\", gõ lại trường hợp bị lỗi rồi quay lại đây."];
+	if (log.length == 0) {
+		[self showAlertWithTitle:@"Log trống" message:@"Gõ lại trường hợp bị lỗi rồi quay lại đây."];
 		return;
 	}
-	if (data.length > BT_LOG_COPY_MAX_BYTES)
-		data = [[data subdataWithRange:NSMakeRange(data.length - BT_LOG_COPY_MAX_BYTES, BT_LOG_COPY_MAX_BYTES)] mutableCopy];
-	NSString *log = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]
-		?: [[NSString alloc] initWithData:data encoding:NSISOLatin1StringEncoding];
 
 	struct utsname system;
 	uname(&system);
 	NSString *header = [NSString stringWithFormat:@"BetterTelex %@ debug log, iOS %@, %s\n", @BT_VERSION,
 		[UIDevice currentDevice].systemVersion, system.machine];
-	[UIPasteboard generalPasteboard].string = [header stringByAppendingString:log];
-	[self showAlertWithTitle:@"Đã sao chép"
-		message:[NSString stringWithFormat:@"Đã chép %lu KB log vào clipboard.", (unsigned long)(log.length / 1024 + 1)]];
+	NSMutableData *data = [[header dataUsingEncoding:NSUTF8StringEncoding] mutableCopy];
+	[data appendData:log];
+	[self shareData:data name:@"BetterTelex-debug.log"];
 }
 
 - (void)clearDebugLog {
@@ -85,9 +117,7 @@ static BOOL BTIsOurs(PSSpecifier *specifier) {
 		preferredStyle:UIAlertControllerStyleAlert];
 	[alert addAction:[UIAlertAction actionWithTitle:@"Huỷ" style:UIAlertActionStyleCancel handler:nil]];
 	[alert addAction:[UIAlertAction actionWithTitle:@"Xoá" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
-		NSFileManager *fm = NSFileManager.defaultManager;
-		[fm removeItemAtPath:jbroot(BT_LOG_PATH) error:NULL];
-		[fm removeItemAtPath:jbroot(BT_LOG_OLD_PATH) error:NULL];
+		BTRemoveLogFiles();
 	}]];
 	[self presentViewController:alert animated:YES completion:nil];
 }
@@ -99,8 +129,21 @@ static BOOL BTIsOurs(PSSpecifier *specifier) {
 	[self presentViewController:alert animated:YES completion:nil];
 }
 
+- (void)importExportTapped:(PSSpecifier *)specifier {
+	UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Nhập / Xuất cài đặt" message:nil
+		preferredStyle:UIAlertControllerStyleAlert];
+	[alert addAction:[UIAlertAction actionWithTitle:@"Nhập cài đặt" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+		[self importSettings];
+	}]];
+	[alert addAction:[UIAlertAction actionWithTitle:@"Xuất cài đặt" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+		[self exportSettings];
+	}]];
+	[alert addAction:[UIAlertAction actionWithTitle:@"Huỷ" style:UIAlertActionStyleCancel handler:nil]];
+	[self presentViewController:alert animated:YES completion:nil];
+}
+
 // File xuất ra là plist bọc toàn bộ cài đặt (cả từ điển cá nhân), kèm dấu hiệu để không nhập nhầm plist khác.
-- (void)exportSettingsTapped:(PSSpecifier *)specifier {
+- (void)exportSettings {
 	NSDictionary *backup = @{
 		@"BetterTelexSettings": @1,
 		@"preferences": [BTPrefsStore load]
@@ -131,7 +174,7 @@ static BOOL BTIsOurs(PSSpecifier *specifier) {
 	[self presentViewController:share animated:YES completion:nil];
 }
 
-- (void)importSettingsTapped:(PSSpecifier *)specifier {
+- (void)importSettings {
 	UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
 		initForOpeningContentTypes:@[UTTypePropertyList] asCopy:YES];
 	picker.delegate = self;

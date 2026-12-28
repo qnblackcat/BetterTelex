@@ -7,6 +7,7 @@
 extern BOOL gBTEnabled;
 extern BOOL gBTRestoreEnabled;
 extern BOOL gBTSimpleTelex;
+extern BOOL gBTDeleteEscaped;
 
 // Nạp lại toàn bộ cài đặt (kể cả gBTDebugLog trong BTLog.h) và từ điển cá nhân.
 void BTLoadPrefs(void);
