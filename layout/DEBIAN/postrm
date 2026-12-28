@@ -1,0 +1,12 @@
+#!/bin/sh
+# Chỉ khi gỡ hẳn; lúc nâng cấp thì postinst của bản mới lo.
+case "$1" in
+	remove|purge)
+		killall kbd 2>/dev/null
+		# Log chẩn đoán (BT_LOG_PATH, BT_LOG_OLD_PATH trong BTPrefs.h). Rootless nằm dưới /var/jb. Giữ lại file cài đặt.
+		for prefs in /var/mobile/Library/Preferences /var/jb/var/mobile/Library/Preferences; do
+			rm -f "$prefs/com.qn.bettertelex.log" "$prefs/com.qn.bettertelex.log.old"
+		done
+		;;
+esac
+exit 0

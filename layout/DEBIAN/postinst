@@ -1,0 +1,4 @@
+#!/bin/sh
+# kbd phải khởi động lại mới nạp tweak (Sileo không tự làm). launchd tự bật lại kbd khi cần.
+killall kbd 2>/dev/null
+exit 0
