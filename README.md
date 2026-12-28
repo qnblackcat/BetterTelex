@@ -1,39 +1,52 @@
 # BetterTelex
 
-Tweak sửa lỗi bộ gõ **Telex** của bàn phím tiếng Việt mặc định trên iOS: từ đã gõ đúng bị biến đổi khi quay lại sửa.
+Tweak làm cho bộ gõ **Telex** của bàn phím tiếng Việt mặc định trên iOS dễ chịu hơn. Bạn vẫn dùng bàn phím của Apple như trước, BetterTelex chỉ sửa những chỗ nó gõ sai ý.
 
-## Lỗi được sửa
+## Tính năng
 
-Gõ `ww` + `hat` → `what`, bấm dấu cách, xoá dấu cách, gõ thêm `s`:
+| Tính năng | Ví dụ | Mặc định | iOS |
+|---|---|---|---|
+| [Sửa lại từ đã gõ không bị biến dạng](#sửa-lại-từ-đã-gõ) | `what` không còn thành `ưhat` | Luôn bật | 14+ |
+| [Khôi phục từ tiếng Anh](#khôi-phục-từ-tiếng-anh) | `doé` → `does` | Bật | 15+ |
+| [Telex đơn giản](#telex-đơn-giản) | gõ `w` ra `w`, không ra `ư` | Tắt | 16+ |
+| [Xoá không đổi dấu](#xoá-không-đổi-dấu) | `does` xoá một lần còn `doe` | Tắt | 16+ |
+
+Kèm theo là [từ điển cá nhân](#khôi-phục-từ-tiếng-anh), xuất/nhập cài đặt, ô gõ thử ngay trong Cài đặt và log chẩn đoán để báo lỗi.
+
+Mọi tuỳ chỉnh nằm ở **Cài đặt → BetterTelex** và có hiệu lực ngay, không cần respring. Công tắc **Bật tweak** tắt toàn bộ, đưa bàn phím về như iOS gốc.
+
+## Sửa lại từ đã gõ
+
+Trên iOS gốc, từ đã gõ đúng có thể bị biến đổi khi bạn quay lại sửa nó.
+
+Gõ `wwhat` ra `what`, bấm dấu cách, xoá dấu cách, rồi gõ thêm `s`:
 
 | | Kết quả |
 |---|---|
 | iOS gốc | `ưhats` |
 | BetterTelex | `whats` |
 
-Áp dụng cho mọi ký tự Telex đã được "thoát" (`ww`, `aaa`, `dd`, `ss`…), ví dụ `isp` không còn bị đổi thành `íp`. Từ tiếng Việt vẫn sửa dấu bình thường (`viet` → xoá dấu cách → `j` → `việt`).
+Điều này áp dụng cho mọi ký tự Telex đã được "thoát" (`ww`, `aaa`, `ddd`, `ss`…), ví dụ `isp` không còn bị đổi thành `íp`. Từ tiếng Việt vẫn sửa dấu bình thường: `viet` → dấu cách → xoá dấu cách → `j` → `việt`.
 
 https://github.com/user-attachments/assets/c6722d9c-9932-422c-8436-a910e1de78c6
 
-## Khôi phục từ không phải tiếng Việt (iOS 15+)
+## Khôi phục từ tiếng Anh
 
-Gõ tiếng Anh bằng bàn phím Telex hay bị thêm dấu ngoài ý muốn. Khi bấm dấu cách, `,` hoặc `.`, nếu từ vừa gõ có dấu mà không phải âm tiết tiếng Việt thì BetterTelex trả về đúng các phím đã gõ:
+Gõ tiếng Anh bằng bàn phím Telex hay bị thêm dấu ngoài ý muốn. Khi bạn bấm dấu cách, `,` hoặc `.`, nếu từ vừa gõ có dấu mà không phải âm tiết tiếng Việt thì BetterTelex trả về đúng các phím đã gõ.
 
 | Gõ | iOS gốc | BetterTelex |
 |---|---|---|
-| `does` + dấu cách | `doé ` | `does ` |
-| `vieets` + dấu cách | `viết ` | `viết ` |
+| `does` | `doé` | `does` |
+| `answer` | `ắnẻ` | `answer` |
+| `vieets` | `viết` | `viết` |
 
-- Unikey của iOS đã tự bỏ qua những từ sai luật ghép vần (`inters`, `viets` vẫn giữ nguyên), nên BetterTelex chỉ xử lý những từ đúng luật mà không có thật, như `doé`.
-- Để biết từ nào là tiếng Việt, tweak dùng danh sách âm tiết [hunspell-vi](https://github.com/1ec5/hunspell-vi) (cả dấu mới `hoà` lẫn dấu cũ `hóa`). Danh sách này cài cùng gói vào `/Library/Application Support/BetterTelex/` (rootless: `/var/jb/...`). Giấy phép GNU GPLv2, xem `README-dictionaries.txt` và `COPYING-dictionaries` trong thư mục đó.
-- Không khôi phục: từ một ký tự (`đ`), viết tắt không có nguyên âm (`đk`, `đm`, `HĐ`, `ĐHQG`), từ có số hoặc ký hiệu, và từ đang sửa giữa chừng.
-- Từ hợp lệ nhưng không có trong danh sách sẽ bị trả về phím gốc. `vi-BetterTelex.dic` cùng thư mục bổ sung sẵn những từ hunspell thiếu (`quí`, `ừm`, `nguệch`…).
-- **Cài đặt → BetterTelex**: công tắc tổng **Bật tweak** ở đầu trang (tắt thì bàn phím như iOS gốc), công tắc bật/tắt tính năng này, và **Từ điển cá nhân** để thêm từ không bao giờ bị khôi phục (nhập nhiều từ cách nhau bằng dấu cách/dấu phẩy, vuốt trái để xoá). Thay đổi có hiệu lực ngay, không cần respring. Cài đặt lưu ở `/var/mobile/Library/Preferences/com.qn.bettertelex.plist`. **Xuất cài đặt / Nhập cài đặt** sao lưu toàn bộ cài đặt (cả từ điển cá nhân) ra một file `.plist` để chuyển sang máy khác.
-- Đã test trên iOS 17; iOS 16 dùng cùng cơ chế (đã đối chiếu mã máy iOS 16.3) nhưng chưa test trên máy. iOS 15: **chưa kiểm chứng**, bật thử; nếu không chạy thì bàn phím vẫn như iOS gốc. iOS 14 trở xuống: tắt hẳn.
+- Danh sách âm tiết lấy từ [hunspell-vi](https://github.com/1ec5/hunspell-vi), có cả dấu kiểu mới (`hoà`) lẫn kiểu cũ (`hóa`), cộng thêm những từ còn thiếu như `quí`, `ừm`, `nguệch`.
+- Không khôi phục: từ một ký tự (`đ`), viết tắt không có nguyên âm (`đk`, `HĐ`, `ĐHQG`), từ có số hoặc ký hiệu, và từ đang sửa giữa chừng.
+- **Từ điển cá nhân**: thêm những từ không bao giờ bị khôi phục (tên riêng, tiếng lóng…). Nhập nhiều từ cách nhau bằng dấu cách hoặc dấu phẩy, vuốt trái để xoá.
 
-## Telex đơn giản (iOS 15+)
+## Telex đơn giản
 
-Bật trong **Cài đặt → BetterTelex → Telex đơn giản** (mặc định tắt, có hiệu lực ngay). Chỉ áp dụng cho bàn phím Telex.
+`w` đứng một mình giữ nguyên là `w`. Chỉ áp dụng cho bàn phím Telex.
 
 | Gõ | Telex | Telex đơn giản |
 |---|---|---|
@@ -42,38 +55,56 @@ Bật trong **Cài đặt → BetterTelex → Telex đơn giản** (mặc địn
 | `ww` | `w` | `ww` |
 | `uw`, `tuw`, `nguwowif`, `tranw` | `ư`, `tư`, `người`, `trăn` | như Telex |
 
-`w` chỉ còn tác dụng khi từ đang gõ đã có `a`/`o`/`u` (ă, ơ, ư); muốn `ư` đứng riêng thì gõ `uw`. Unikey của iOS không có sẵn kiểu gõ này, nên tweak nhân đôi những `w` đứng một mình thành `ww` (phím thoát của Telex) trước khi đưa vào Unikey.
+`w` chỉ còn tác dụng khi từ đang gõ đã có `a`, `o` hoặc `u` (ă, ơ, ư). Muốn `ư` đứng riêng thì gõ `uw`.
+
+## Xoá không đổi dấu
+
+Bấm xoá một lần là mất hẳn một chữ, các chữ còn lại giữ nguyên.
+
+| Đang hiện | Bấm xoá một lần (iOS gốc) | BetterTelex |
+|---|---|---|
+| `does` (gõ `doess`) | `doé` | `doe` |
+| `w` (gõ `ww`) | `ư` | xoá hết |
+
+## Cài đặt khác
+
+- **Gõ thử**: ô nhập ở đầu trang cài đặt để thử ngay các tuỳ chỉnh.
+- **Nhập / Xuất cài đặt**: sao lưu toàn bộ cài đặt, cả từ điển cá nhân, ra một file `.plist` để chuyển sang máy khác. File cài đặt gốc nằm ở `/var/mobile/Library/Preferences/com.qn.bettertelex.plist`.
 
 ## Báo lỗi
 
-Bật **Cài đặt → BetterTelex → Debug → Bật debug** (mặc định tắt), gõ lại trường hợp bị lỗi, rồi bấm **Sao chép log** trong cùng mục để chép log vào clipboard rồi dán vào báo lỗi. Log cũng có trong Console.app trên Mac (cắm máy, chọn thiết bị, lọc `BetterTelex`). File log nằm ở `/var/mobile/Library/Preferences/com.qn.bettertelex.log`, tối đa khoảng 2MB. Log có chứa chữ bạn gõ, nên tắt và bấm **Xoá log** khi không cần.
+1. Bật **Cài đặt → BetterTelex → Troubleshooting → Debug log** (mặc định tắt).
+2. Gõ lại trường hợp bị lỗi.
+3. Bấm **Chia sẻ log** và gửi file log kèm mô tả lỗi.
 
-## Yêu cầu
-
-- iOS 15.0 trở lên (đã test: iOS 16, iOS 17 roothide; các bản khác cùng cơ chế nhưng chưa test)
-- iOS 14.x và thấp hơn: **experimental**, chưa test trên máy thật. iOS 14 trở về trước thiếu `internalStringToExternal:ignoreCompositionDisabled:` nên tweak đọc thẳng flag `m_compositionDisabled` và không can thiệp khi cờ bật hoặc không đọc được, tệ nhất cũng chỉ như bàn phím gốc
+Log **có chứa chữ bạn gõ**, nên hãy tắt khi không cần. Tắt Debug log là log tự bị xoá, vì vậy chia sẻ trước khi tắt. File log tối đa 512KB, nằm ở `/var/mobile/Library/Preferences/com.qn.bettertelex.log`; cũng xem được trong Console.app trên Mac (lọc `BetterTelex`).
 
 ## Build
 
 <details>
-<summary>Build instructions</summary>
+<summary>Hướng dẫn build</summary>
 
-Build the package with roothide's fork of Theos. 
+Dùng bản Theos của roothide.
 
 ```sh
-make package FINALPACKAGE=1 SCHEME=rootless   #rootless
-make package FINALPACKAGE=1 SCHEME=roothide   #roothide
-make package FINALPACKAGE=1                   #rootful
-
+make package FINALPACKAGE=1 SCHEME=rootless   # rootless
+make package FINALPACKAGE=1 SCHEME=roothide   # roothide
+make package FINALPACKAGE=1                   # rootful
 ```
 
-iOS 12–13 trên máy A12 trở lên không được hỗ trợ: arm64e build bằng Xcode 12+ chỉ chạy từ iOS 14 ([Theos – arm64e deployment](https://theos.dev/docs/arm64e-deployment))
+iOS 12–13 trên máy A12 trở lên không được hỗ trợ: arm64e build bằng Xcode 12+ chỉ chạy từ iOS 14 ([Theos – arm64e deployment](https://theos.dev/docs/arm64e-deployment)).
 
 </details>
 
 ## Xem thêm
 
-- [PerAppKeyboard](https://github.com/qnblackcat/PerAppKeyboard): chọn bàn phím mặc định cho từng app, vd mở Zalo là bàn phím Tiếng Việt, mở Safari là Tiếng Anh.
+- [PerAppKeyboard](https://github.com/qnblackcat/PerAppKeyboard): chọn bàn phím mặc định cho từng app, ví dụ mở Zalo là bàn phím Tiếng Việt, mở Safari là Tiếng Anh.
+
+## Ghi công
+
+- [XKey](https://github.com/xmannv/xkey): tham khảo cơ chế khôi phục từ tiếng Anh khi gõ Telex.
+- [hunspell-vi](https://github.com/1ec5/hunspell-vi) (danh sách gốc của Hồ Ngọc Đức): từ điển âm tiết, giấy phép GNU GPLv2.
 
 ## Giấy phép
-© 2026 Qn (Đạt Nguyễn). [GNU GPLv3](LICENSE)
+
+© 2026 Qn (Đạt Nguyễn). Mã nguồn phát hành theo [GNU GPLv3](LICENSE).
