@@ -1,4 +1,3 @@
-# "latest" chọn SDK của Xcode, không có private framework Preferences: dùng SDK 16.5 đã vá trong $(THEOS)/sdks.
 TARGET := iphone:clang:16.5:14.0
 
 include $(THEOS)/makefiles/common.mk
